@@ -26,7 +26,7 @@
         "picomatch": "^4.0.7"
     },
     "devDependencies": {
-        "@jubstaa/config": "^1.6.0",
+        "@jubstaa/config": "^2.1.0",
         "@types/node": "^26.6.6",
         "@types/picomatch": "^4.0.3",
         "@typescript/native": "npm:typescript@^7.0.2",
