@@ -6,7 +6,9 @@ GitHub [removed automatic watching](https://github.blog/changelog/2025-05-23-sun
 
 This Action puts it back. It runs once an hour in your own repo's Actions, watches anything new, and stays out of the way.
 
-## Setup
+## Usage
+
+### Setup
 
 **1. Add the workflow** to any repo of yours. Your profile repo (`you/you`) is a good home. Private repos are only counted in its logs, never named. Save it as `.github/workflows/auto-watch.yml`:
 
@@ -47,7 +49,7 @@ jobs:
 
 Then open the Actions tab, pick **auto-watch**, click **Run workflow** and tick **backfill** and **dry-run**. The run's summary lists every repo it would watch. If that looks right, run it again with only **backfill** ticked. Backfill watches every repo you own that isn't watched or ignored, so set a repo to **Ignore** first if you want it left alone. From then on the hourly run only looks at repos created in the last day.
 
-## Inputs
+### Inputs
 
 | Input          | Default  | What it does                                                                                          |
 | -------------- | -------- | ----------------------------------------------------------------------------------------------------- |
@@ -78,6 +80,6 @@ Forks and archived repos are always skipped. So is any repo you set to **Ignore*
 
 **Can I pick issues and PRs only, like Custom watching?** Not through the API. It watches with All Activity, the same as clicking Watch.
 
-## Licence
+## License
 
-MIT
+[MIT](LICENSE)
