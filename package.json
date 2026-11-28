@@ -16,7 +16,10 @@
         "lint": "eslint .",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "audit": "bun audit --audit-level=high"
+        "audit": "bun audit --audit-level=high",
+        "knip": "knip",
+        "jscpd": "jscpd",
+        "depcruise": "depcruise src test"
     },
     "dependencies": {
         "@actions/core": "^3.0.1",
@@ -26,12 +29,15 @@
         "picomatch": "^4.0.7"
     },
     "devDependencies": {
-        "@jubstaa/config": "^2.1.0",
+        "@jubstaa/config": "^3.3.0",
         "@types/node": "^26.6.6",
         "@types/picomatch": "^4.0.3",
         "@typescript/native": "npm:typescript@^7.0.2",
+        "dependency-cruiser": "^18.8.0",
         "esbuild": "^0.28.2",
         "eslint": "^10.15.0",
+        "jscpd": "^5.4.3",
+        "knip": "^6.47.0",
         "prettier": "^3.10.1",
         "typescript": "npm:@typescript/typescript6@^6.0.2",
         "vitest": "^5.1.1"
