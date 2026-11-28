@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-export interface Call {
+interface Call {
     auth: null | string
     body: unknown
     method: string
