@@ -14,41 +14,9 @@ jobs:
         permissions:
             contents: write
             pull-requests: write
-        outputs:
-            major: ${{ steps.release.outputs.major }}
-            released: ${{ steps.release.outputs.release_created }}
-            tag: ${{ steps.release.outputs.tag_name }}
         steps:
-            - id: app
-              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+            - uses: Jubstaaa/deploy-actions/release-please@aa44261903bf43dfea30a1292c9cbef3688cd917 # v2.3.0
               with:
                   app-id: ${{ vars.APP_ID }}
                   private-key: ${{ secrets.APP_PRIVATE_KEY }}
-                  permission-contents: write
-                  permission-pull-requests: write
-            - id: release
-              uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
-              with:
-                  release-type: node
-                  token: ${{ steps.app.outputs.token }}
-
-    major-tag:
-        needs: release-please
-        if: ${{ needs.release-please.outputs.released == 'true' }}
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-        permissions:
-            contents: write
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  ref: ${{ needs.release-please.outputs.tag }}
-            - name: Move the major tag to this release
-              env:
-                  MAJOR: ${{ needs.release-please.outputs.major }}
-                  TAG: ${{ needs.release-please.outputs.tag }}
-              run: |
-                  git config user.name github-actions[bot]
-                  git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-                  git tag -fa "v$MAJOR" -m "$TAG"
-                  git push -f origin "v$MAJOR"
+                  major-tag: 'true'
