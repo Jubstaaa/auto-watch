@@ -6,7 +6,12 @@ on:
 permissions:
     contents: read
 jobs:
-    check:
+    gate:
+        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@8ee51da13cf7b97f4434c8fe03082f108606dbd5 # v2.5.0
+        with:
+            build: false
+
+    dist:
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -15,14 +20,6 @@ jobs:
               with:
                   bun-version-file: package.json
             - run: bun install --frozen-lockfile
-            - run: bun run audit
-            - run: bun run format:check
-            - run: bun run lint
-            - run: bun run typecheck
-            - run: bun run knip
-            - run: bun run jscpd
-            - run: bun run depcruise
-            - run: bun run test
             - run: bun run build
             - name: dist is up to date
               run: |
@@ -32,3 +29,14 @@ jobs:
                       echo "::error::dist/ is stale. Run bun run build and commit the result."
                       exit 1
                   fi
+
+    check:
+        needs: [gate, dist]
+        if: ${{ !cancelled() }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        steps:
+            - env:
+                  GATE_RESULT: ${{ needs.gate.result }}
+                  DIST_RESULT: ${{ needs.dist.result }}
+              run: test "$GATE_RESULT" = success && test "$DIST_RESULT" = success
