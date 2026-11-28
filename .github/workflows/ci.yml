@@ -19,6 +19,9 @@ jobs:
             - run: bun run format:check
             - run: bun run lint
             - run: bun run typecheck
+            - run: bun run knip
+            - run: bun run jscpd
+            - run: bun run depcruise
             - run: bun run test
             - run: bun run build
             - name: dist is up to date
