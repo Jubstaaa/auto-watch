@@ -66,7 +66,7 @@ Private repos are only counted in the log and the run summary, never named, beca
 
 Forks and archived repos are always skipped. So is any repo you set to **Ignore**.
 
-## Questions
+### Questions
 
 **Why a classic token?** GitHub only lets a classic token watch a repo. Fine-grained tokens and GitHub Apps can't call that endpoint at all, so the Action stops on the first line and tells you if you give it one.
 
