@@ -1,28 +1,24 @@
 {
     "name": "auto-watch",
     "version": "1.0.4",
+    "private": true,
     "repository": {
         "type": "git",
         "url": "git+https://github.com/Jubstaaa/auto-watch.git"
     },
-    "packageManager": "bun@1.4.4",
-    "private": true,
-    "engines": {
-        "node": ">=26"
-    },
-    "type": "module",
     "license": "MIT",
+    "type": "module",
     "scripts": {
+        "audit": "bun audit --audit-level=high",
         "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.js --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
-        "test": "vitest run",
-        "typecheck": "tsc --noEmit",
-        "lint": "eslint .",
+        "depcruise": "depcruise --config .dependency-cruiser.ts src test",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "audit": "bun audit --audit-level=high",
-        "knip": "knip",
         "jscpd": "jscpd",
-        "depcruise": "depcruise --config .dependency-cruiser.ts src test"
+        "knip": "knip",
+        "lint": "eslint .",
+        "test": "vitest run",
+        "typecheck": "tsc --noEmit"
     },
     "dependencies": {
         "@actions/core": "^3.0.1",
@@ -32,7 +28,7 @@
         "picomatch": "^4.0.7"
     },
     "devDependencies": {
-        "@jubstaa/config": "^3.5.0",
+        "@jubstaa/config": "^3.7.0",
         "@types/node": "^26.6.6",
         "@types/picomatch": "^4.0.3",
         "@typescript/native": "npm:typescript@^7.0.2",
@@ -44,5 +40,9 @@
         "prettier": "^3.10.1",
         "typescript": "npm:@typescript/typescript6@^6.0.2",
         "vitest": "^5.1.1"
+    },
+    "packageManager": "bun@1.4.4",
+    "engines": {
+        "node": ">=26"
     }
 }
