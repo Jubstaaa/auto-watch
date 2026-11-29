@@ -15,7 +15,7 @@ const outputs = (): Record<string, string> =>
     Object.fromEntries(
         [
             ...readFileSync(outputFile, 'utf8').matchAll(
-                /^(.+)<<(.+)\n([\s\S]*?)\n\2$/gm
+                /^([^<\n]+)<<(.+)\n([\s\S]*?)\n\2$/gm
             ),
         ].map(([, name = '', , value = '']) => [name, value])
     )
