@@ -63,6 +63,15 @@ export const runAutoWatch = async (
     }
 
     const result = await watchAll(api, candidates.repos, settings.dryRun)
+    const rateLimitWarning = result.notAttempted
+        ? [
+              `Stopped because GitHub rate limited the run; ${result.notAttempted.length} repos were not attempted. Run again later.`,
+          ]
+        : []
+    candidates = {
+        ...candidates,
+        warnings: [...candidates.warnings, ...rateLimitWarning],
+    }
     const verb = settings.dryRun ? 'Would watch' : 'Watching'
     const privateNames = new Set(
         candidates.repos.filter(repo => repo.private).map(repo => repo.fullName)

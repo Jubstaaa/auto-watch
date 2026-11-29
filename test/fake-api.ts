@@ -22,10 +22,10 @@ export class FakeApi implements GitHubApi {
         return Object.keys(this.orgs)
     }
 
-    async enableWorkflow(fullName: string, workflowRef: string) {
+    async enableWorkflow(fullName: string, workflowFile: string) {
         if (this.failEnable)
             throw new Error('Resource not accessible by integration')
-        this.enabled.push(`${fullName}:${workflowRef}`)
+        this.enabled.push(`${fullName}:${workflowFile}`)
     }
 
     async identity() {

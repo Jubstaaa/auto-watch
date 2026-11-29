@@ -1,3 +1,4 @@
+import { RequestError } from '@octokit/request-error'
 import { describe, expect, it } from 'vitest'
 
 import type { Repo } from '../src/api.types'
@@ -62,5 +63,34 @@ describe('watchAll', () => {
         expect(result.failed).toEqual([
             { fullName: 'me/a', reason: 'rate limited' },
         ])
+    })
+})
+
+describe('watchAll rate limit', () => {
+    it('stops calling the API once GitHub rate limits the run', async () => {
+        const api = new FakeApi()
+        const calls: string[] = []
+        api.subscription = async (fullName: string) => {
+            calls.push(fullName)
+            throw new RequestError('API rate limit exceeded', 403, {
+                request: { headers: {}, method: 'GET', url: '' },
+                response: {
+                    data: {},
+                    headers: { 'x-ratelimit-remaining': '0' },
+                    status: 403,
+                    url: '',
+                },
+            })
+        }
+
+        const result = await watchAll(
+            api,
+            [repo('me/a'), repo('me/b'), repo('me/c')],
+            false
+        )
+
+        expect(calls).toEqual(['me/a'])
+        expect(result.failed).toHaveLength(1)
+        expect(result.notAttempted).toEqual(['me/b', 'me/c'])
     })
 })
