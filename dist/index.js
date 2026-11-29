@@ -27167,34 +27167,40 @@ var parseInputs = () => {
 var import_picomatch = __toESM(require_picomatch2(), 1);
 var HOUR = 60 * 60 * 1e3;
 var isRecent = (createdAt, sinceHours, now) => now.getTime() - new Date(createdAt).getTime() <= sinceHours * HOUR;
-var orgReposOf = async (api, warnings) => {
+var orgReposOf = async (api) => {
   let orgs;
   try {
     orgs = await api.adminOrgs();
   } catch (error2) {
-    warnings.push(
-      `Skipped organization repos: ${errorMessage(error2)}. Add the read:org scope to cover them.`
-    );
-    return [];
+    return {
+      repos: [],
+      warnings: [
+        `Skipped organization repos: ${errorMessage(error2)}. Add the read:org scope to cover them.`
+      ]
+    };
   }
-  const lists = await Promise.all(
+  const results = await Promise.all(
     orgs.map(async (org) => {
       try {
-        return await api.orgRepos(org);
+        return { repos: await api.orgRepos(org), warnings: [] };
       } catch (error2) {
-        warnings.push(
-          `Skipped ${org}: ${errorMessage(error2)}. If the org uses SAML SSO, authorize the token for it.`
-        );
-        return [];
+        return {
+          repos: [],
+          warnings: [
+            `Skipped ${org}: ${errorMessage(error2)}. If the org uses SAML SSO, authorize the token for it.`
+          ]
+        };
       }
     })
   );
-  return lists.flat();
+  return {
+    repos: results.flatMap((result) => result.repos),
+    warnings: results.flatMap((result) => result.warnings)
+  };
 };
 var collectCandidates = async (api, settings, now) => {
-  const warnings = [];
   const owned = await api.ownedRepos();
-  const fromOrgs = settings.includeOrgs ? await orgReposOf(api, warnings) : [];
+  const { repos: fromOrgs, warnings } = settings.includeOrgs ? await orgReposOf(api) : { repos: [], warnings: [] };
   const unique = /* @__PURE__ */ new Map();
   for (const repo of [...owned, ...fromOrgs]) {
     const key = repo.fullName.toLowerCase();

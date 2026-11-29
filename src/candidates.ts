@@ -20,33 +20,42 @@ export const isRecent = (
     now: Date
 ): boolean => now.getTime() - new Date(createdAt).getTime() <= sinceHours * HOUR
 
-const orgReposOf = async (
-    api: GitHubApi,
+interface OrgRepos {
+    repos: Repo[]
     warnings: string[]
-): Promise<Repo[]> => {
+}
+
+const orgReposOf = async (api: GitHubApi): Promise<OrgRepos> => {
     let orgs: string[]
     try {
         orgs = await api.adminOrgs()
     } catch (error) {
-        warnings.push(
-            `Skipped organization repos: ${errorMessage(error)}. Add the read:org scope to cover them.`
-        )
-        return []
+        return {
+            repos: [],
+            warnings: [
+                `Skipped organization repos: ${errorMessage(error)}. Add the read:org scope to cover them.`,
+            ],
+        }
     }
 
-    const lists = await Promise.all(
-        orgs.map(async org => {
+    const results = await Promise.all(
+        orgs.map(async (org): Promise<OrgRepos> => {
             try {
-                return await api.orgRepos(org)
+                return { repos: await api.orgRepos(org), warnings: [] }
             } catch (error) {
-                warnings.push(
-                    `Skipped ${org}: ${errorMessage(error)}. If the org uses SAML SSO, authorize the token for it.`
-                )
-                return []
+                return {
+                    repos: [],
+                    warnings: [
+                        `Skipped ${org}: ${errorMessage(error)}. If the org uses SAML SSO, authorize the token for it.`,
+                    ],
+                }
             }
         })
     )
-    return lists.flat()
+    return {
+        repos: results.flatMap(result => result.repos),
+        warnings: results.flatMap(result => result.warnings),
+    }
 }
 
 export const collectCandidates = async (
@@ -54,9 +63,10 @@ export const collectCandidates = async (
     settings: Settings,
     now: Date
 ): Promise<Candidates> => {
-    const warnings: string[] = []
     const owned = await api.ownedRepos()
-    const fromOrgs = settings.includeOrgs ? await orgReposOf(api, warnings) : []
+    const { repos: fromOrgs, warnings } = settings.includeOrgs
+        ? await orgReposOf(api)
+        : { repos: [], warnings: [] }
 
     const unique = new Map<string, Repo>()
     for (const repo of [...owned, ...fromOrgs]) {
