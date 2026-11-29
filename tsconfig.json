@@ -6,5 +6,11 @@
         "moduleResolution": "Bundler",
         "types": ["node"]
     },
-    "include": ["prettier.config.ts", "eslint.config.ts", "src", "test"]
+    "include": [
+        ".dependency-cruiser.ts",
+        "prettier.config.ts",
+        "eslint.config.ts",
+        "src",
+        "test"
+    ]
 }

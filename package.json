@@ -7,6 +7,9 @@
     },
     "packageManager": "bun@1.4.4",
     "private": true,
+    "engines": {
+        "node": ">=24"
+    },
     "type": "module",
     "license": "MIT",
     "scripts": {
@@ -19,7 +22,7 @@
         "audit": "bun audit --audit-level=high",
         "knip": "knip",
         "jscpd": "jscpd",
-        "depcruise": "depcruise src test"
+        "depcruise": "depcruise --config .dependency-cruiser.ts src test"
     },
     "dependencies": {
         "@actions/core": "^3.0.1",
@@ -29,7 +32,7 @@
         "picomatch": "^4.0.7"
     },
     "devDependencies": {
-        "@jubstaa/config": "^3.3.0",
+        "@jubstaa/config": "^3.5.0",
         "@types/node": "^26.6.6",
         "@types/picomatch": "^4.0.3",
         "@typescript/native": "npm:typescript@^7.0.2",
