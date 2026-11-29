@@ -127,4 +127,16 @@ describe('collectCandidates', () => {
         expect(result.warnings[0]).toContain('sso')
         expect(result.warnings[0]).not.toContain('read:org')
     })
+
+    it('reports every failing org, in the order the orgs were listed', async () => {
+        const api = new FakeApi()
+        api.orgs = { alpha: [], beta: [], gamma: [repo('gamma/app')] }
+        api.failOrgRepos.add('alpha').add('beta')
+
+        const result = await collectCandidates(api, settings(), NOW)
+        expect(names(result.repos)).toEqual(['gamma/app'])
+        expect(result.warnings).toHaveLength(2)
+        expect(result.warnings[0]).toContain('alpha')
+        expect(result.warnings[1]).toContain('beta')
+    })
 })
