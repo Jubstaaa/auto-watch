@@ -27078,10 +27078,10 @@ var createApi = (token, workflowToken) => {
       );
       return memberships.filter((m) => m.role === "admin").map((m) => m.organization.login);
     },
-    async enableWorkflow(fullName, workflowRef) {
+    async enableWorkflow(fullName, workflowFile) {
       await job.rest.actions.enableWorkflow({
         ...split(fullName),
-        workflow_id: workflowRef
+        workflow_id: workflowFile
       });
     },
     async identity() {
@@ -27224,9 +27224,9 @@ var collectCandidates = async (api, settings, now) => {
 // src/keepalive.ts
 import { basename } from "node:path";
 var workflowFileOf = (workflowRef) => basename(workflowRef.replace(/@.*$/, ""));
-var keepAlive = async (api, fullName, workflowRef) => {
+var keepAlive = async (api, fullName, workflowFile) => {
   try {
-    await api.enableWorkflow(fullName, workflowRef);
+    await api.enableWorkflow(fullName, workflowFile);
     return null;
   } catch (error2) {
     return `Could not keep the schedule alive (${errorMessage(error2)}). Add "permissions: actions: write" to the workflow, or GitHub will pause it after 60 days without commits.`;
@@ -27297,6 +27297,7 @@ var checkToken = (identity) => {
 };
 
 // src/watch.ts
+var isRateLimited = (error2) => error2 instanceof RequestError && (error2.status === 429 || error2.status === 403 && (error2.response?.headers["x-ratelimit-remaining"] === "0" || /rate limit/i.test(error2.message)));
 var watchAll = async (api, repos, dryRun) => {
   const result = {
     alreadyWatching: [],
@@ -27304,7 +27305,7 @@ var watchAll = async (api, repos, dryRun) => {
     ignored: [],
     watched: []
   };
-  for (const { fullName } of repos) {
+  for (const [index, { fullName }] of repos.entries()) {
     try {
       const state = await api.subscription(fullName);
       if (state === "watching") {
@@ -27319,6 +27320,10 @@ var watchAll = async (api, repos, dryRun) => {
       result.watched.push(fullName);
     } catch (error2) {
       result.failed.push({ fullName, reason: errorMessage(error2) });
+      if (isRateLimited(error2)) {
+        result.notAttempted = repos.slice(index + 1).map((repo) => repo.fullName);
+        break;
+      }
     }
   }
   return result;
@@ -27355,6 +27360,13 @@ var runAutoWatch = async (api, settings, env, now) => {
     return stopped(`Could not list your repos: ${errorMessage(error2)}`);
   }
   const result = await watchAll(api, candidates.repos, settings.dryRun);
+  const rateLimitWarning = result.notAttempted ? [
+    `Stopped because GitHub rate limited the run; ${result.notAttempted.length} repos were not attempted. Run again later.`
+  ] : [];
+  candidates = {
+    ...candidates,
+    warnings: [...candidates.warnings, ...rateLimitWarning]
+  };
   const verb = settings.dryRun ? "Would watch" : "Watching";
   const privateNames = new Set(
     candidates.repos.filter((repo) => repo.private).map((repo) => repo.fullName)

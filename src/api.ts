@@ -6,7 +6,7 @@ import type { Identity, Repo, Subscription } from './api.types'
 
 export interface GitHubApi {
     adminOrgs(): Promise<string[]>
-    enableWorkflow(fullName: string, workflowRef: string): Promise<void>
+    enableWorkflow(fullName: string, workflowFile: string): Promise<void>
     identity(): Promise<Identity>
     orgRepos(org: string): Promise<Repo[]>
     ownedRepos(): Promise<Repo[]>
@@ -65,10 +65,10 @@ export const createApi = (token: string, workflowToken: string): GitHubApi => {
                 .filter(m => m.role === 'admin')
                 .map(m => m.organization.login)
         },
-        async enableWorkflow(fullName: string, workflowRef: string) {
+        async enableWorkflow(fullName: string, workflowFile: string) {
             await job.rest.actions.enableWorkflow({
                 ...split(fullName),
-                workflow_id: workflowRef,
+                workflow_id: workflowFile,
             })
         },
         async identity(): Promise<Identity> {
