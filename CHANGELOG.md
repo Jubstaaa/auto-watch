@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.5](https://github.com/Jubstaaa/auto-watch/compare/v1.0.4...v1.0.5) (2026-11-29)
+
+
+### Bug Fixes
+
+* stop calling the API after the rate limit is exhausted ([#40](https://github.com/Jubstaaa/auto-watch/issues/40)) ([9973cdf](https://github.com/Jubstaaa/auto-watch/commit/9973cdff87c346853efa1b14c3d0b421e42ca27c))
+
 ## [1.0.4](https://github.com/Jubstaaa/auto-watch/compare/v1.0.3...v1.0.4) (2026-11-28)
 
 
