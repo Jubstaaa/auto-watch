@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.6](https://github.com/Jubstaaa/auto-watch/compare/v1.0.5...v1.0.6) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update cross-spawn to 7.1 for GHSA-ghv9-86vm-4v8m ([#45](https://github.com/Jubstaaa/auto-watch/issues/45)) ([166411d](https://github.com/Jubstaaa/auto-watch/commit/166411d5391df792439e63d9ff96c2e9d862837a))
+
 ## [1.0.5](https://github.com/Jubstaaa/auto-watch/compare/v1.0.4...v1.0.5) (2026-11-29)
 
 
