@@ -41,7 +41,7 @@
         "typescript": "npm:@typescript/typescript6@^6.0.2",
         "vitest": "^5.1.1"
     },
-    "packageManager": "bun@1.4.4",
+    "packageManager": "bun@1.4.5",
     "engines": {
         "node": ">=26"
     }
