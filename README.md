@@ -6,6 +6,21 @@ GitHub [removed automatic watching](https://github.blog/changelog/2025-05-23-sun
 
 This Action puts it back. It runs once an hour in your own repo's Actions, watches anything new, and stays out of the way.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    schedule[Hourly schedule] --> action[auto-watch Action]
+    action -->|workflow token| keep[Re-enable own workflow]
+    action -->|classic token| api[GitHub REST API]
+    api --> list[Your repos and admin orgs]
+    list --> filter[Skip forks, archived, ignored, excluded and, without backfill, older repos]
+    filter --> watch[Set subscription to watching]
+    watch --> summary[Run summary, private repos only counted]
+```
+
+One run checks the token's scopes, lists candidate repos, watches each one with the user's token and writes the run summary. The workflow's own token only re-enables the schedule.
+
 ## Usage
 
 ### Setup
@@ -79,6 +94,16 @@ Forks and archived repos are always skipped. So is any repo you set to **Ignore*
 **Will the schedule stop after 60 days?** GitHub pauses scheduled workflows in a repo with no commits for 60 days. Each run re-enables its own workflow, which resets that clock. That's what `actions: write` is for.
 
 **Can I pick issues and PRs only, like Custom watching?** Not through the API. It watches with All Activity, the same as clicking Watch.
+
+## Development
+
+```sh
+bun install
+bun run lint && bun run typecheck && bun run test
+bun run build
+```
+
+`dist/` is committed because Actions run it directly; CI fails when it is stale, so commit the output of `bun run build`.
 
 ## License
 
