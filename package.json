@@ -12,13 +12,15 @@
         "audit": "bun audit --audit-level=high",
         "build": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.js --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
         "depcruise": "depcruise --config .dependency-cruiser.ts src test",
+        "dev": "vitest --watch",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "jscpd": "jscpd",
         "knip": "knip",
         "lint": "eslint .",
         "test": "vitest run",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "verify": "bun run format:check && bun run lint && bun run typecheck && bun run test && bun run knip && bun run jscpd && bun run depcruise && bun run build && git diff --exit-code --stat -- dist"
     },
     "dependencies": {
         "@actions/core": "^3.0.1",
@@ -37,6 +39,7 @@
         "eslint": "^10.15.0",
         "jscpd": "^5.4.3",
         "knip": "^6.47.0",
+        "lefthook": "^2.3.2",
         "prettier": "^3.10.1",
         "typescript": "npm:@typescript/typescript6@^6.0.2",
         "vitest": "^5.1.1"
