@@ -97,13 +97,19 @@ Forks and archived repos are always skipped. So is any repo you set to **Ignore*
 
 ## Development
 
+Requires Docker only.
+
 ```sh
-bun install
-bun run lint && bun run typecheck && bun run test
-bun run build
+docker compose up --watch
 ```
 
-`dist/` is committed because Actions run it directly; CI fails when it is stale, so commit the output of `bun run build`.
+This installs the dependencies inside the container and runs the tests in watch mode; saving a file reruns them. The first run also installs the lefthook `pre-push` hook, which runs `bun run verify` (format, lint, typecheck, test, knip, jscpd, depcruise and build, then a check that `dist/` matches the source) in the container before every push; if the hook is missing, write it with `docker compose run --rm dev bunx lefthook install`. Run the same checks by hand with:
+
+```sh
+docker compose run --rm dev bun run verify
+```
+
+`dist/` is committed because Actions run it directly; CI and `verify` fail when it is stale, so commit the output of `docker compose run --rm dev bun run build`.
 
 ## License
 
