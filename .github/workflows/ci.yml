@@ -5,6 +5,10 @@ on:
     pull_request:
 permissions:
     contents: read
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
     gate:
         uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@d78fde23767911d024976120dd3a8f32ef29d64a # v6.0.0
