@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/Jubstaaa/auto-watch/compare/v1.0.6...v1.1.0) (2026-12-11)
+
+
+### Features
+
+* run local development in Docker ([#68](https://github.com/Jubstaaa/auto-watch/issues/68)) ([79ad6d6](https://github.com/Jubstaaa/auto-watch/commit/79ad6d6d3e418e7559bcac7cb37e3db55f7370c7))
+
 ## [1.0.6](https://github.com/Jubstaaa/auto-watch/compare/v1.0.5...v1.0.6) (2026-12-05)
 
 
