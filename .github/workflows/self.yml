@@ -11,11 +11,17 @@ on:
                 description: Show what would be watched without changing anything
                 type: boolean
                 default: false
-permissions:
-    actions: write
-    contents: read
+permissions: {}
+concurrency:
+    group: auto-watch
+    cancel-in-progress: false
 jobs:
     watch:
+        # actions: write lets the run re-enable its own schedule before
+        # GitHub pauses it after 60 days without commits.
+        permissions:
+            actions: write
+            contents: read
         runs-on: ubuntu-latest
         timeout-minutes: 15
         steps:

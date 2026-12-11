@@ -41,11 +41,17 @@ on:
                 description: Show what would be watched without changing anything
                 type: boolean
                 default: false
-permissions:
-    actions: write
-    contents: read
+permissions: {}
+concurrency:
+    group: auto-watch
+    cancel-in-progress: false
 jobs:
     watch:
+        # actions: write lets the run re-enable its own schedule before
+        # GitHub pauses it after 60 days without commits.
+        permissions:
+            actions: write
+            contents: read
         runs-on: ubuntu-latest
         steps:
             - uses: Jubstaaa/auto-watch@v1
@@ -55,7 +61,7 @@ jobs:
                   dry-run: ${{ inputs.dry-run || false }}
 ```
 
-**2. Create a classic token.** The links open GitHub's token page with the scopes already ticked. Set an expiry you're happy with and click Generate.
+**2. Create a classic token.** The links open GitHub's token page with the scopes already ticked. Set an expiry you're happy with and click Generate, and renew the secret before it expires: an expired token stops the hourly run.
 
 - [Public repos only](https://github.com/settings/tokens/new?scopes=notifications,read:org&description=auto-watch) (`notifications`, `read:org`)
 - [Private repos too](https://github.com/settings/tokens/new?scopes=notifications,read:org,repo&description=auto-watch) (adds `repo`)
