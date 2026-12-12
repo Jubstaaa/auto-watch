@@ -7,8 +7,13 @@
             "exclude-paths": [
                 ".devcontainer",
                 ".github",
+                "Dockerfile",
+                "README.md",
                 "compose.yaml",
-                "site"
+                "lefthook.yml",
+                "renovate.json",
+                "site",
+                "test"
             ]
         }
     }

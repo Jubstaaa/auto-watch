@@ -46,3 +46,15 @@ jobs:
             - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
               with:
                   jobs: ${{ toJSON(needs) }}
+
+    release:
+        if: github.event_name == 'push' && needs.check.result == 'success'
+        needs: [check]
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: Jubstaaa/deploy-actions/release-please@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
+              with:
+                  client-id: ${{ vars.APP_CLIENT_ID }}
+                  private-key: ${{ secrets.APP_PRIVATE_KEY }}
+                  major-tag: 'true'

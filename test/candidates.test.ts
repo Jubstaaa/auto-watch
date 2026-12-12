@@ -6,7 +6,7 @@ import type { Settings } from '../src/inputs.types'
 import { collectCandidates, isRecent } from '../src/candidates'
 import { FakeApi } from './fake-api'
 
-const NOW = new Date('2026-10-12T12:00:00Z')
+const SINCE = new Date('2026-10-11T12:00:00Z')
 
 const repo = (fullName: string, extra: Partial<Repo> = {}): Repo => ({
     archived: false,
@@ -31,9 +31,9 @@ const settings = (extra: Partial<Settings> = {}): Settings => ({
 const names = (repos: Repo[]) => repos.map(r => r.fullName)
 
 describe('isRecent', () => {
-    it('keeps repos inside the window and drops older ones', () => {
-        expect(isRecent('2026-10-11T13:00:00Z', 24, NOW)).toBe(true)
-        expect(isRecent('2026-10-11T11:00:00Z', 24, NOW)).toBe(false)
+    it('keeps repos created since the window start and drops older ones', () => {
+        expect(isRecent('2026-10-11T13:00:00Z', SINCE)).toBe(true)
+        expect(isRecent('2026-10-11T11:00:00Z', SINCE)).toBe(false)
     })
 })
 
@@ -48,7 +48,7 @@ describe('collectCandidates', () => {
         ]
 
         expect(
-            names((await collectCandidates(api, settings(), NOW)).repos)
+            names((await collectCandidates(api, settings(), SINCE)).repos)
         ).toEqual(['me/new'])
         expect(
             names(
@@ -56,7 +56,7 @@ describe('collectCandidates', () => {
                     await collectCandidates(
                         api,
                         settings({ backfill: true }),
-                        NOW
+                        SINCE
                     )
                 ).repos
             )
@@ -69,7 +69,7 @@ describe('collectCandidates', () => {
         api.orgs = { acme: [repo('acme/api')] }
 
         expect(
-            names((await collectCandidates(api, settings(), NOW)).repos)
+            names((await collectCandidates(api, settings(), SINCE)).repos)
         ).toEqual(['me/a', 'acme/api'])
         expect(
             names(
@@ -77,7 +77,7 @@ describe('collectCandidates', () => {
                     await collectCandidates(
                         api,
                         settings({ includeOrgs: false }),
-                        NOW
+                        SINCE
                     )
                 ).repos
             )
@@ -92,7 +92,7 @@ describe('collectCandidates', () => {
         const result = await collectCandidates(
             api,
             settings({ exclude: ['*/scratch-*', 'ACME/*', 'me/app'] }),
-            NOW
+            SINCE
         )
         expect(names(result.repos)).toEqual(['me/a', 'me/app2'])
         expect(result.excluded).toBe(2)
@@ -102,7 +102,7 @@ describe('collectCandidates', () => {
         const api = new FakeApi()
         api.repos = [repo('me/a'), repo('Me/A')]
         expect(
-            (await collectCandidates(api, settings(), NOW)).repos
+            (await collectCandidates(api, settings(), SINCE)).repos
         ).toHaveLength(1)
     })
 
@@ -111,7 +111,7 @@ describe('collectCandidates', () => {
         api.repos = [repo('me/a')]
         api.failOrgs = true
 
-        const result = await collectCandidates(api, settings(), NOW)
+        const result = await collectCandidates(api, settings(), SINCE)
         expect(names(result.repos)).toEqual(['me/a'])
         expect(result.warnings[0]).toContain('read:org')
     })
@@ -121,7 +121,7 @@ describe('collectCandidates', () => {
         api.orgs = { acme: [repo('acme/api')], sso: [repo('sso/app')] }
         api.failOrgRepos.add('sso')
 
-        const result = await collectCandidates(api, settings(), NOW)
+        const result = await collectCandidates(api, settings(), SINCE)
         expect(names(result.repos)).toEqual(['acme/api'])
         expect(result.warnings).toHaveLength(1)
         expect(result.warnings[0]).toContain('sso')
@@ -133,7 +133,7 @@ describe('collectCandidates', () => {
         api.orgs = { alpha: [], beta: [], gamma: [repo('gamma/app')] }
         api.failOrgRepos.add('alpha').add('beta')
 
-        const result = await collectCandidates(api, settings(), NOW)
+        const result = await collectCandidates(api, settings(), SINCE)
         expect(names(result.repos)).toEqual(['gamma/app'])
         expect(result.warnings).toHaveLength(2)
         expect(result.warnings[0]).toContain('alpha')

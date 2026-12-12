@@ -27092,6 +27092,17 @@ var createApi = (token, workflowToken) => {
         scopes: header === void 0 ? null : header.split(",").map((scope) => scope.trim()).filter(Boolean)
       };
     },
+    async lastScheduledSuccess(fullName, workflowFile) {
+      const { data } = await job.rest.actions.listWorkflowRuns({
+        ...split(fullName),
+        event: "schedule",
+        per_page: 1,
+        status: "success",
+        workflow_id: workflowFile
+      });
+      const [last] = data.workflow_runs;
+      return last ? last.run_started_at ?? last.created_at : null;
+    },
     async orgRepos(org) {
       const repos = await user.paginate(user.rest.repos.listForOrg, {
         org,
@@ -27165,8 +27176,7 @@ var parseInputs = () => {
 
 // src/candidates.ts
 var import_picomatch = __toESM(require_picomatch2(), 1);
-var HOUR = 60 * 60 * 1e3;
-var isRecent = (createdAt, sinceHours, now) => now.getTime() - new Date(createdAt).getTime() <= sinceHours * HOUR;
+var isRecent = (createdAt, since) => new Date(createdAt).getTime() >= since.getTime();
 var orgReposOf = async (api) => {
   let orgs;
   try {
@@ -27198,7 +27208,7 @@ var orgReposOf = async (api) => {
     warnings: results.flatMap((result) => result.warnings)
   };
 };
-var collectCandidates = async (api, settings, now) => {
+var collectCandidates = async (api, settings, since) => {
   const owned = await api.ownedRepos();
   const { repos: fromOrgs, warnings } = settings.includeOrgs ? await orgReposOf(api) : { repos: [], warnings: [] };
   const unique = /* @__PURE__ */ new Map();
@@ -27210,8 +27220,7 @@ var collectCandidates = async (api, settings, now) => {
   let excluded = 0;
   const repos = [...unique.values()].filter((repo) => {
     if (repo.fork || repo.archived) return false;
-    if (!settings.backfill && !isRecent(repo.createdAt, settings.sinceHours, now))
-      return false;
+    if (!settings.backfill && !isRecent(repo.createdAt, since)) return false;
     if (isExcluded(repo.fullName)) {
       excluded += 1;
       return false;
@@ -27330,6 +27339,36 @@ var watchAll = async (api, repos, dryRun) => {
 };
 
 // src/run.ts
+var HOUR = 60 * 60 * 1e3;
+var MARGIN = 5 * 60 * 1e3;
+var windowStart = async (api, settings, env, now) => {
+  const fallback = new Date(now.getTime() - settings.sinceHours * HOUR);
+  if (!env.repository || !env.workflowRef) {
+    return { since: fallback, warning: null };
+  }
+  try {
+    const last = await api.lastScheduledSuccess(
+      env.repository,
+      workflowFileOf(env.workflowRef)
+    );
+    return {
+      since: last ? new Date(new Date(last).getTime() - MARGIN) : fallback,
+      warning: null
+    };
+  } catch (error2) {
+    return {
+      since: fallback,
+      warning: `Could not read the last successful run (${errorMessage(error2)}), so this run looks back since-hours instead. Add "permissions: actions: write" to the workflow.`
+    };
+  }
+};
+var failureOf = (result, rateLimited) => {
+  if (runFailed(result))
+    return "Every watch attempt failed. See the warnings above.";
+  if (rateLimited)
+    return "GitHub rate limited the run before every repo was attempted.";
+  return null;
+};
 var runAutoWatch = async (api, settings, env, now) => {
   const warnings = [];
   if (env.repository && env.workflowRef && !settings.dryRun) {
@@ -27352,16 +27391,19 @@ var runAutoWatch = async (api, settings, env, now) => {
   } catch (error2) {
     return stopped(errorMessage(error2));
   }
+  const window2 = await windowStart(api, settings, env, now);
+  if (window2.warning) warnings.push(window2.warning);
   let candidates;
   try {
-    const listed = await collectCandidates(api, settings, now);
+    const listed = await collectCandidates(api, settings, window2.since);
     candidates = { ...listed, warnings: [...listed.warnings, ...warnings] };
   } catch (error2) {
     return stopped(`Could not list your repos: ${errorMessage(error2)}`);
   }
   const result = await watchAll(api, candidates.repos, settings.dryRun);
-  const rateLimitWarning = result.notAttempted ? [
-    `Stopped because GitHub rate limited the run; ${result.notAttempted.length} repos were not attempted. Run again later.`
+  const rateLimited = (result.notAttempted?.length ?? 0) > 0;
+  const rateLimitWarning = rateLimited ? [
+    `Stopped because GitHub rate limited the run; ${String(result.notAttempted?.length)} repos were not attempted. The run fails so the next one starts from the last complete run and retries them.`
   ] : [];
   candidates = {
     ...candidates,
@@ -27373,7 +27415,7 @@ var runAutoWatch = async (api, settings, env, now) => {
   );
   const { hidden, shown } = hidePrivate(result.watched, privateNames);
   return {
-    failure: runFailed(result) ? "Every watch attempt failed. See the warnings above." : null,
+    failure: failureOf(result, rateLimited),
     log: [...shown, ...hidden ? [hidden] : []].map(
       (name) => `${verb} ${name}`
     ),
