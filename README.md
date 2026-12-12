@@ -14,12 +14,28 @@ flowchart LR
     action -->|workflow token| keep[Re-enable own workflow]
     action -->|classic token| api[GitHub REST API]
     api --> list[Your repos and admin orgs]
-    list --> filter[Skip forks, archived, ignored, excluded and, without backfill, older repos]
+    list --> filter[Skip forks, archived, ignored, excluded and, without backfill, repos older than the last successful run]
     filter --> watch[Set subscription to watching]
     watch --> summary[Run summary, private repos only counted]
 ```
 
 One run checks the token's scopes, lists candidate repos, watches each one with the user's token and writes the run summary. The workflow's own token only re-enables the schedule.
+
+## Getting started
+
+Requires Docker only.
+
+```sh
+docker compose up --watch
+```
+
+This installs the dependencies inside the container and runs the tests in watch mode; saving a file reruns them. The first run also installs the lefthook hooks, which run ESLint and Prettier on the staged files before each commit and `verify`, `audit` and alint before each push, in the container; if the hooks are missing, write them with `docker compose run --rm dev bunx lefthook install`. Run the full checks by hand with:
+
+```sh
+docker compose run --rm dev bun run verify
+```
+
+`dist/` is committed because Actions run it directly; CI and `verify` fail when it is stale, so commit the output of `docker compose run --rm dev bun run build`.
 
 ## Usage
 
@@ -34,7 +50,7 @@ on:
     workflow_dispatch:
         inputs:
             backfill:
-                description: Watch every repo, not only the ones created in the last day
+                description: Watch every repo, not only the ones created since the last scheduled run
                 type: boolean
                 default: false
             dry-run:
@@ -53,6 +69,7 @@ jobs:
             actions: write
             contents: read
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - uses: Jubstaaa/auto-watch@v1
               with:
@@ -68,7 +85,7 @@ jobs:
 
 **3. Save it** in that repo under Settings → Secrets and variables → Actions as `AUTO_WATCH_TOKEN`.
 
-Then open the Actions tab, pick **auto-watch**, click **Run workflow** and tick **backfill** and **dry-run**. The run's summary lists every repo it would watch. If that looks right, run it again with only **backfill** ticked. Backfill watches every repo you own that isn't watched or ignored, so set a repo to **Ignore** first if you want it left alone. From then on the hourly run only looks at repos created in the last day.
+Then open the Actions tab, pick **auto-watch**, click **Run workflow** and tick **backfill** and **dry-run**. The run's summary lists every repo it would watch. If that looks right, run it again with only **backfill** ticked. Backfill watches every repo you own that isn't watched or ignored, so set a repo to **Ignore** first if you want it left alone. From then on each scheduled run looks at the repos created since the last successful scheduled run, so a skipped or failed hour is caught up by the next run, however long the gap.
 
 ### Inputs
 
@@ -76,7 +93,7 @@ Then open the Actions tab, pick **auto-watch**, click **Run workflow** and tick 
 | -------------- | -------- | ----------------------------------------------------------------------------------------------------- |
 | `token`        | required | Classic token with `notifications` (and `read:org`, `repo` as above)                                  |
 | `backfill`     | `false`  | Look at every repo, not only recent ones                                                              |
-| `since-hours`  | `24`     | How far back "recent" goes                                                                            |
+| `since-hours`  | `24`     | How far back to look when there is no earlier successful scheduled run, or its runs cannot be read    |
 | `include-orgs` | `true`   | Also cover repos in organizations where you're an admin                                               |
 | `exclude`      |          | `owner/name` patterns to skip, comma or newline separated, `*` as wildcard: `my-org/*`, `*/scratch-*` |
 | `dry-run`      | `false`  | Show what it would watch without changing anything                                                    |
@@ -93,29 +110,13 @@ Forks and archived repos are always skipped. So is any repo you set to **Ignore*
 
 **Where does my token go?** Nowhere else. It lives in your repo's secrets and is only used by your repo's own workflow runs. There's no server of ours in between.
 
-**I unwatched a repo on purpose. Will it come back?** Only if the repo is less than a day old, because the hourly run still sees it as new, or if you run a backfill. To keep a repo quiet for good, set it to **Ignore** instead of unwatching it, or add it to `exclude`.
+**I unwatched a repo on purpose. Will it come back?** No: each repo is looked at by the first successful scheduled run after it was created, and not again, unless you run a backfill. To keep a repo quiet for good, set it to **Ignore** instead of unwatching it, or add it to `exclude`.
 
-**Which repos does the hourly run miss?** It goes by when a repo was created. A repo transferred to you, a fork you detached, or anything created while the workflow was failing (an expired token, for example) can be older than a day by the time the Action sees it. Run a backfill after any of those.
+**Which repos does the scheduled run miss?** It goes by when a repo was created, so a repo transferred to you or a fork you detached can predate the window. Run a backfill after either. Repos created while the workflow was failing (an expired token, for example) are caught up by the first successful scheduled run, and so are hours GitHub's scheduler skipped. A manual run does not move the window, so a dry run cannot hide a repo from the next scheduled one. A run that GitHub rate limits fails, so the next one retries the repos it did not reach.
 
 **Will the schedule stop after 60 days?** GitHub pauses scheduled workflows in a repo with no commits for 60 days. Each run re-enables its own workflow, which resets that clock. That's what `actions: write` is for.
 
 **Can I pick issues and PRs only, like Custom watching?** Not through the API. It watches with All Activity, the same as clicking Watch.
-
-## Development
-
-Requires Docker only.
-
-```sh
-docker compose up --watch
-```
-
-This installs the dependencies inside the container and runs the tests in watch mode; saving a file reruns them. The first run also installs the lefthook hooks, which run ESLint and Prettier on the staged files before each commit and `typecheck` before each push, in the container; if the hooks are missing, write them with `docker compose run --rm dev bunx lefthook install`. Run the full checks by hand with:
-
-```sh
-docker compose run --rm dev bun run verify
-```
-
-`dist/` is committed because Actions run it directly; CI and `verify` fail when it is stale, so commit the output of `docker compose run --rm dev bun run build`.
 
 ## License
 

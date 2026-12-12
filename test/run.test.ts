@@ -1,3 +1,4 @@
+import { RequestError } from '@octokit/request-error'
 import { describe, expect, it } from 'vitest'
 
 import type { Settings } from '../src/inputs.types'
@@ -91,5 +92,91 @@ describe('runAutoWatch', () => {
         expect(outcome.warnings).toEqual([
             expect.stringContaining('actions: write'),
         ])
+    })
+
+    it('starts the window at the last successful scheduled run, however long ago', async () => {
+        const api = new FakeApi()
+        api.lastRun = '2026-10-10T12:00:00Z'
+        api.repos = [
+            {
+                archived: false,
+                createdAt: '2026-10-10T20:00:00Z',
+                fork: false,
+                fullName: 'me/during-outage',
+                private: false,
+            },
+            {
+                archived: false,
+                createdAt: '2026-10-10T08:00:00Z',
+                fork: false,
+                fullName: 'me/seen-before',
+                private: false,
+            },
+        ]
+
+        const outcome = await runAutoWatch(api, settings(), ENV, NOW)
+
+        expect(api.lastRunQueries).toEqual(['me/me:auto-watch.yml'])
+        expect(outcome.watched).toEqual(['me/during-outage'])
+    })
+
+    it('leaves a repo the last run already saw alone, so an unwatch sticks', async () => {
+        const api = new FakeApi()
+        api.lastRun = '2026-10-12T11:00:00Z'
+        api.repos = [
+            {
+                archived: false,
+                createdAt: '2026-10-12T10:00:00Z',
+                fork: false,
+                fullName: 'me/unwatched-on-purpose',
+                private: false,
+            },
+        ]
+
+        const outcome = await runAutoWatch(api, settings(), ENV, NOW)
+
+        expect(outcome.watched).toEqual([])
+    })
+
+    it('falls back to since-hours with a warning when the runs cannot be read', async () => {
+        const api = new FakeApi()
+        api.failLastRun = true
+        api.repos = [
+            {
+                archived: false,
+                createdAt: '2026-10-12T10:00:00Z',
+                fork: false,
+                fullName: 'me/new',
+                private: false,
+            },
+        ]
+
+        const outcome = await runAutoWatch(api, settings(), ENV, NOW)
+
+        expect(outcome.watched).toEqual(['me/new'])
+        expect(outcome.warnings[0]).toMatch(/last successful run/)
+    })
+
+    it('fails a rate-limited run so the next one retries what it missed', async () => {
+        const api = new FakeApi()
+        api.repos = ['me/a', 'me/b', 'me/c'].map(fullName => ({
+            archived: false,
+            createdAt: '2026-10-12T10:00:00Z',
+            fork: false,
+            fullName,
+            private: false,
+        }))
+        api.watch = async fullName => {
+            if (fullName === 'me/b') {
+                throw new RequestError('API rate limit exceeded', 429, {
+                    request: { headers: {}, method: 'PUT', url: '' },
+                })
+            }
+            api.watched.push(fullName)
+        }
+
+        const outcome = await runAutoWatch(api, settings(), ENV, NOW)
+
+        expect(outcome.failure).toMatch(/rate limited/)
     })
 })

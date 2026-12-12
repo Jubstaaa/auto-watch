@@ -4,7 +4,7 @@ on:
     workflow_dispatch:
         inputs:
             backfill:
-                description: Watch every repo, not only the ones created in the last day
+                description: Watch every repo, not only the ones created since the last scheduled run
                 type: boolean
                 default: false
             dry-run:
