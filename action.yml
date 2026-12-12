@@ -9,10 +9,10 @@ inputs:
         description: Classic personal access token with the notifications scope (read:org for orgs, repo for private repos)
         required: true
     backfill:
-        description: Consider every repo, not only the ones created recently
+        description: Consider every repo, not only the ones created since the last successful scheduled run
         default: 'false'
     since-hours:
-        description: How far back "recently" reaches, in hours
+        description: How far back to look, in hours, when there is no earlier successful scheduled run of this workflow or its runs cannot be read
         default: '24'
     include-orgs:
         description: Also cover repos in organizations where you are an admin

@@ -8,6 +8,10 @@ export interface GitHubApi {
     adminOrgs(): Promise<string[]>
     enableWorkflow(fullName: string, workflowFile: string): Promise<void>
     identity(): Promise<Identity>
+    lastScheduledSuccess(
+        fullName: string,
+        workflowFile: string
+    ): Promise<null | string>
     orgRepos(org: string): Promise<Repo[]>
     ownedRepos(): Promise<Repo[]>
     subscription(fullName: string): Promise<Subscription>
@@ -84,6 +88,17 @@ export const createApi = (token: string, workflowToken: string): GitHubApi => {
                               .map(scope => scope.trim())
                               .filter(Boolean),
             }
+        },
+        async lastScheduledSuccess(fullName: string, workflowFile: string) {
+            const { data } = await job.rest.actions.listWorkflowRuns({
+                ...split(fullName),
+                event: 'schedule',
+                per_page: 1,
+                status: 'success',
+                workflow_id: workflowFile,
+            })
+            const [last] = data.workflow_runs
+            return last ? (last.run_started_at ?? last.created_at) : null
         },
         async orgRepos(org: string) {
             const repos = await user.paginate(user.rest.repos.listForOrg, {

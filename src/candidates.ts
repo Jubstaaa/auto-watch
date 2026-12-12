@@ -12,13 +12,8 @@ export interface Candidates {
     warnings: string[]
 }
 
-const HOUR = 60 * 60 * 1000
-
-export const isRecent = (
-    createdAt: string,
-    sinceHours: number,
-    now: Date
-): boolean => now.getTime() - new Date(createdAt).getTime() <= sinceHours * HOUR
+export const isRecent = (createdAt: string, since: Date): boolean =>
+    new Date(createdAt).getTime() >= since.getTime()
 
 interface OrgRepos {
     repos: Repo[]
@@ -61,7 +56,7 @@ const orgReposOf = async (api: GitHubApi): Promise<OrgRepos> => {
 export const collectCandidates = async (
     api: GitHubApi,
     settings: Settings,
-    now: Date
+    since: Date
 ): Promise<Candidates> => {
     const owned = await api.ownedRepos()
     const { repos: fromOrgs, warnings } = settings.includeOrgs
@@ -78,11 +73,7 @@ export const collectCandidates = async (
     let excluded = 0
     const repos = [...unique.values()].filter(repo => {
         if (repo.fork || repo.archived) return false
-        if (
-            !settings.backfill &&
-            !isRecent(repo.createdAt, settings.sinceHours, now)
-        )
-            return false
+        if (!settings.backfill && !isRecent(repo.createdAt, since)) return false
         if (isExcluded(repo.fullName)) {
             excluded += 1
             return false

@@ -4,6 +4,7 @@ import type { Identity, Repo, Subscription } from '../src/api.types'
 export class FakeApi implements GitHubApi {
     enabled: string[] = []
     failEnable = false
+    failLastRun = false
     failOrgRepos = new Set<string>()
     failOrgs = false
     failWatch = new Set<string>()
@@ -11,6 +12,8 @@ export class FakeApi implements GitHubApi {
         login: 'me',
         scopes: ['notifications', 'read:org'],
     }
+    lastRun: null | string = null
+    lastRunQueries: string[] = []
     orgs: Record<string, Repo[]> = {}
     repos: Repo[] = []
     subscriptions: Record<string, Subscription> = {}
@@ -30,6 +33,13 @@ export class FakeApi implements GitHubApi {
 
     async identity() {
         return this.identityValue
+    }
+
+    async lastScheduledSuccess(fullName: string, workflowFile: string) {
+        this.lastRunQueries.push(`${fullName}:${workflowFile}`)
+        if (this.failLastRun)
+            throw new Error('Resource not accessible by integration')
+        return this.lastRun
     }
 
     async orgRepos(org: string) {
