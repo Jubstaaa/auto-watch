@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Jubstaaa/auto-watch/compare/v1.1.0...v1.1.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* start the window at the last successful scheduled run ([#84](https://github.com/Jubstaaa/auto-watch/issues/84)) ([85eeba6](https://github.com/Jubstaaa/auto-watch/commit/85eeba66d1ff65fcc75c686dd450027c861b26b1))
+
 ## [1.1.0](https://github.com/Jubstaaa/auto-watch/compare/v1.0.6...v1.1.0) (2026-12-11)
 
 
