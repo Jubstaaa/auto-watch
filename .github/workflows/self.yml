@@ -17,8 +17,6 @@ concurrency:
     cancel-in-progress: false
 jobs:
     watch:
-        # actions: write lets the run re-enable its own schedule before
-        # GitHub pauses it after 60 days without commits.
         permissions:
             actions: write
             contents: read
