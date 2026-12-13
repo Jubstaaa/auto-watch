@@ -5,11 +5,13 @@ import { fakeGitHub } from './fake-github'
 
 const printed = vi.hoisted(() => {
     const lines: string[] = []
+
     for (const level of ['debug', 'error', 'info', 'log', 'warn'] as const) {
         console[level] = (...args: unknown[]) => {
             lines.push(args.map(String).join(' '))
         }
     }
+
     return lines
 })
 

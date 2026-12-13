@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApi } from '../src/api'
 import { fakeGitHub } from './fake-github'
 
-const repo = (full_name: string, extra: Record<string, unknown> = {}) => ({
+const repo = (fullName: string, extra: Record<string, unknown> = {}) => ({
     archived: false,
     created_at: '2026-10-12T10:00:00Z',
     fork: false,
-    full_name,
+    full_name: fullName,
     private: false,
     ...extra,
 })
@@ -97,6 +97,7 @@ describe('createApi', () => {
             'GET /orgs/acme/repos': { body: [repo('acme/api')], status: 200 },
         })
         const repos = await createApi('pat', 'job').orgRepos('acme')
+
         expect(repos.map(r => r.fullName)).toEqual(['acme/api'])
     })
 
@@ -120,6 +121,7 @@ describe('createApi', () => {
                 },
             })
             const api = createApi('pat', 'job')
+
             expect(await api.subscription('me/on')).toBe('watching')
             expect(await api.subscription('me/quiet')).toBe('ignored')
         })

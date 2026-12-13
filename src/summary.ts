@@ -21,6 +21,7 @@ export const runFailed = (result: WatchResult): boolean =>
 export const hidePrivate = (names: string[], privateNames: Set<string>) => {
     const shown = names.filter(name => !privateNames.has(name))
     const hidden = names.length - shown.length
+
     return { hidden: hidden ? plural(hidden, 'private repo') : null, shown }
 }
 
@@ -28,7 +29,9 @@ export const repoLabel = (fullName: string, privateNames: Set<string>) =>
     privateNames.has(fullName) ? 'A private repo' : fullName
 
 const addSection = (summary: Summary, heading: string, items: string[]) => {
-    if (items.length) summary.addHeading(heading, 3).addList(items)
+    if (items.length) {
+        summary.addHeading(heading, 3).addList(items)
+    }
 }
 
 export const renderSummary = (
@@ -42,12 +45,14 @@ export const renderSummary = (
         dryRun ? `Dry run: would watch ${count}` : `Watched ${count}`,
         2
     )
+
     if (result.watched.length) {
         summary.addList([
             ...shown.map(name => `<code>${name}</code>`),
             ...(hidden ? [hidden] : []),
         ])
     }
+
     summary.addTable([
         [
             { data: '', header: true },

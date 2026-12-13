@@ -35,18 +35,25 @@ export const watchAll = async (
     for (const [index, { fullName }] of repos.entries()) {
         try {
             const state = await api.subscription(fullName)
+
             if (state === 'watching') {
                 result.alreadyWatching.push(fullName)
                 continue
             }
+
             if (state === 'ignored') {
                 result.ignored.push(fullName)
                 continue
             }
-            if (!dryRun) await api.watch(fullName)
+
+            if (!dryRun) {
+                await api.watch(fullName)
+            }
+
             result.watched.push(fullName)
         } catch (error) {
             result.failed.push({ fullName, reason: errorMessage(error) })
+
             if (isRateLimited(error)) {
                 result.notAttempted = repos
                     .slice(index + 1)

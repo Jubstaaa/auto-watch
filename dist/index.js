@@ -27125,11 +27125,14 @@ var createApi = (token, workflowToken) => {
         const { data } = await user.rest.activity.getRepoSubscription(
           split(fullName)
         );
-        if (data.ignored) return "ignored";
+        if (data.ignored) {
+          return "ignored";
+        }
         return data.subscribed ? "watching" : "none";
       } catch (error2) {
-        if (error2 instanceof RequestError && error2.status === 404)
+        if (error2 instanceof RequestError && error2.status === 404) {
           return "none";
+        }
         throw error2;
       }
     },
@@ -27149,13 +27152,16 @@ var errorMessage = (error2) => error2 instanceof Error ? error2.message : String
 // src/inputs.ts
 var parseInputs = () => {
   const token = getInput("token");
-  if (!token)
+  if (!token) {
     throw new Error(
       "The token input is empty. Add a classic token as a secret."
     );
+  }
   setSecret(token);
   const workflowToken = getInput("github-token");
-  if (workflowToken) setSecret(workflowToken);
+  if (workflowToken) {
+    setSecret(workflowToken);
+  }
   const rawHours = getInput("since-hours");
   const sinceHours = Number(rawHours);
   if (!Number.isFinite(sinceHours) || sinceHours <= 0) {
@@ -27214,13 +27220,19 @@ var collectCandidates = async (api, settings, since) => {
   const unique = /* @__PURE__ */ new Map();
   for (const repo of [...owned, ...fromOrgs]) {
     const key = repo.fullName.toLowerCase();
-    if (!unique.has(key)) unique.set(key, repo);
+    if (!unique.has(key)) {
+      unique.set(key, repo);
+    }
   }
   const isExcluded = (0, import_picomatch.default)(settings.exclude, { nocase: true });
   let excluded = 0;
   const repos = [...unique.values()].filter((repo) => {
-    if (repo.fork || repo.archived) return false;
-    if (!settings.backfill && !isRecent(repo.createdAt, since)) return false;
+    if (repo.fork || repo.archived) {
+      return false;
+    }
+    if (!settings.backfill && !isRecent(repo.createdAt, since)) {
+      return false;
+    }
     if (isExcluded(repo.fullName)) {
       excluded += 1;
       return false;
@@ -27252,7 +27264,9 @@ var hidePrivate = (names, privateNames) => {
 };
 var repoLabel = (fullName, privateNames) => privateNames.has(fullName) ? "A private repo" : fullName;
 var addSection = (summary2, heading, items) => {
-  if (items.length) summary2.addHeading(heading, 3).addList(items);
+  if (items.length) {
+    summary2.addHeading(heading, 3).addList(items);
+  }
 };
 var renderSummary = (summary2, { candidates, dryRun, privateNames, result }) => {
   const { hidden, shown } = hidePrivate(result.watched, privateNames);
@@ -27325,7 +27339,9 @@ var watchAll = async (api, repos, dryRun) => {
         result.ignored.push(fullName);
         continue;
       }
-      if (!dryRun) await api.watch(fullName);
+      if (!dryRun) {
+        await api.watch(fullName);
+      }
       result.watched.push(fullName);
     } catch (error2) {
       result.failed.push({ fullName, reason: errorMessage(error2) });
@@ -27363,10 +27379,12 @@ var windowStart = async (api, settings, env, now) => {
   }
 };
 var failureOf = (result, rateLimited) => {
-  if (runFailed(result))
+  if (runFailed(result)) {
     return "Every watch attempt failed. See the warnings above.";
-  if (rateLimited)
+  }
+  if (rateLimited) {
     return "GitHub rate limited the run before every repo was attempted.";
+  }
   return null;
 };
 var runAutoWatch = async (api, settings, env, now) => {
@@ -27377,7 +27395,9 @@ var runAutoWatch = async (api, settings, env, now) => {
       env.repository,
       workflowFileOf(env.workflowRef)
     );
-    if (warning2) warnings.push(warning2);
+    if (warning2) {
+      warnings.push(warning2);
+    }
   }
   const stopped = (failure) => ({
     failure,
@@ -27392,7 +27412,9 @@ var runAutoWatch = async (api, settings, env, now) => {
     return stopped(errorMessage(error2));
   }
   const window2 = await windowStart(api, settings, env, now);
-  if (window2.warning) warnings.push(window2.warning);
+  if (window2.warning) {
+    warnings.push(window2.warning);
+  }
   let candidates;
   try {
     const listed = await collectCandidates(api, settings, window2.since);
@@ -27443,14 +27465,23 @@ var execute = async () => {
     },
     /* @__PURE__ */ new Date()
   );
-  for (const line of outcome.log) info(line);
-  for (const warning2 of outcome.warnings) warning(warning2);
+  for (const line of outcome.log) {
+    info(line);
+  }
+  for (const warning2 of outcome.warnings) {
+    warning(warning2);
+  }
   setOutput("watched", outcome.watched.length);
   setOutput("watched-repos", JSON.stringify(outcome.watched));
-  if (outcome.report) renderSummary(summary, outcome.report);
-  else if (outcome.failure) summary.addHeading(outcome.failure, 2);
+  if (outcome.report) {
+    renderSummary(summary, outcome.report);
+  } else if (outcome.failure) {
+    summary.addHeading(outcome.failure, 2);
+  }
   await summary.write();
-  if (outcome.failure) setFailed(outcome.failure);
+  if (outcome.failure) {
+    setFailed(outcome.failure);
+  }
 };
 var run = async () => {
   try {

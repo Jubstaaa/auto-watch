@@ -40,6 +40,7 @@ describe('isRecent', () => {
 describe('collectCandidates', () => {
     it('drops forks, archived repos and old repos unless backfilling', async () => {
         const api = new FakeApi()
+
         api.repos = [
             repo('me/new'),
             repo('me/fork', { fork: true }),
@@ -65,6 +66,7 @@ describe('collectCandidates', () => {
 
     it('includes admin org repos unless include-orgs is off', async () => {
         const api = new FakeApi()
+
         api.repos = [repo('me/a')]
         api.orgs = { acme: [repo('acme/api')] }
 
@@ -86,6 +88,7 @@ describe('collectCandidates', () => {
 
     it('counts excluded repos and skips them', async () => {
         const api = new FakeApi()
+
         api.repos = [repo('me/a'), repo('me/app2'), repo('me/Scratch-1')]
         api.orgs = { acme: [repo('acme/api')] }
 
@@ -94,12 +97,14 @@ describe('collectCandidates', () => {
             settings({ exclude: ['*/scratch-*', 'ACME/*', 'me/app'] }),
             SINCE
         )
+
         expect(names(result.repos)).toEqual(['me/a', 'me/app2'])
         expect(result.excluded).toBe(2)
     })
 
     it('lists a repo once even if the API returns it twice', async () => {
         const api = new FakeApi()
+
         api.repos = [repo('me/a'), repo('Me/A')]
         expect(
             (await collectCandidates(api, settings(), SINCE)).repos
@@ -108,20 +113,24 @@ describe('collectCandidates', () => {
 
     it('keeps going with personal repos when the org lookup fails', async () => {
         const api = new FakeApi()
+
         api.repos = [repo('me/a')]
         api.failOrgs = true
 
         const result = await collectCandidates(api, settings(), SINCE)
+
         expect(names(result.repos)).toEqual(['me/a'])
         expect(result.warnings[0]).toContain('read:org')
     })
 
     it('keeps the other orgs when one org fails, and names the one that did', async () => {
         const api = new FakeApi()
+
         api.orgs = { acme: [repo('acme/api')], sso: [repo('sso/app')] }
         api.failOrgRepos.add('sso')
 
         const result = await collectCandidates(api, settings(), SINCE)
+
         expect(names(result.repos)).toEqual(['acme/api'])
         expect(result.warnings).toHaveLength(1)
         expect(result.warnings[0]).toContain('sso')
@@ -130,10 +139,12 @@ describe('collectCandidates', () => {
 
     it('reports every failing org, in the order the orgs were listed', async () => {
         const api = new FakeApi()
+
         api.orgs = { alpha: [], beta: [], gamma: [repo('gamma/app')] }
         api.failOrgRepos.add('alpha').add('beta')
 
         const result = await collectCandidates(api, settings(), SINCE)
+
         expect(names(result.repos)).toEqual(['gamma/app'])
         expect(result.warnings).toHaveLength(2)
         expect(result.warnings[0]).toContain('alpha')

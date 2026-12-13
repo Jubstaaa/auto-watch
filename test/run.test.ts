@@ -26,6 +26,7 @@ const settings = (extra: Partial<Settings> = {}): Settings => ({
 describe('runAutoWatch', () => {
     it('watches new repos and keeps the schedule alive', async () => {
         const api = new FakeApi()
+
         api.repos = [
             {
                 archived: false,
@@ -46,6 +47,7 @@ describe('runAutoWatch', () => {
 
     it('keeps private repo names out of the log and summary', async () => {
         const api = new FakeApi()
+
         api.repos = [
             {
                 archived: false,
@@ -65,6 +67,7 @@ describe('runAutoWatch', () => {
 
     it('still keeps the schedule alive when the token is wrong', async () => {
         const api = new FakeApi()
+
         api.identityValue = { login: 'me', scopes: ['repo'] }
 
         const outcome = await runAutoWatch(api, settings(), ENV, NOW)
@@ -76,12 +79,14 @@ describe('runAutoWatch', () => {
 
     it('leaves the workflow alone in a dry run', async () => {
         const api = new FakeApi()
+
         await runAutoWatch(api, settings({ dryRun: true }), ENV, NOW)
         expect(api.enabled).toEqual([])
     })
 
     it('fails the run but keeps its warnings when the repos cannot be listed', async () => {
         const api = new FakeApi()
+
         api.failEnable = true
         api.ownedRepos = () => Promise.reject(new Error('Server Error'))
 
@@ -96,6 +101,7 @@ describe('runAutoWatch', () => {
 
     it('starts the window at the last successful scheduled run, however long ago', async () => {
         const api = new FakeApi()
+
         api.lastRun = '2026-10-10T12:00:00Z'
         api.repos = [
             {
@@ -122,6 +128,7 @@ describe('runAutoWatch', () => {
 
     it('leaves a repo the last run already saw alone, so an unwatch sticks', async () => {
         const api = new FakeApi()
+
         api.lastRun = '2026-10-12T11:00:00Z'
         api.repos = [
             {
@@ -140,6 +147,7 @@ describe('runAutoWatch', () => {
 
     it('falls back to since-hours with a warning when the runs cannot be read', async () => {
         const api = new FakeApi()
+
         api.failLastRun = true
         api.repos = [
             {
@@ -159,6 +167,7 @@ describe('runAutoWatch', () => {
 
     it('fails a rate-limited run so the next one retries what it missed', async () => {
         const api = new FakeApi()
+
         api.repos = ['me/a', 'me/b', 'me/c'].map(fullName => ({
             archived: false,
             createdAt: '2026-10-12T10:00:00Z',
@@ -166,12 +175,14 @@ describe('runAutoWatch', () => {
             fullName,
             private: false,
         }))
+
         api.watch = async fullName => {
             if (fullName === 'me/b') {
                 throw new RequestError('API rate limit exceeded', 429, {
                     request: { headers: {}, method: 'PUT', url: '' },
                 })
             }
+
             api.watched.push(fullName)
         }
 

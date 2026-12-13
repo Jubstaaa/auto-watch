@@ -40,10 +40,12 @@ export const fakeGitHub = (routes: Record<string, Reply | Route>) => {
                 method: init.method ?? 'GET',
                 path: url.pathname,
             }
+
             calls.push(call)
 
             const route = routes[`${call.method} ${call.path}`]
             const reply = typeof route === 'function' ? route(call) : route
+
             return Promise.resolve(
                 json(reply ?? { body: { message: 'Not Found' }, status: 404 })
             )
