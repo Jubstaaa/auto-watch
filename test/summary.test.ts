@@ -41,6 +41,7 @@ describe('renderSummary', () => {
                 watched: ['me/a'],
             }),
         })
+
         expect(text).toContain('Watched 1 repo')
         expect(text).toContain('<code>me/a</code>')
         expect(text).toContain('<td>Already watching</td><td>1</td>')
@@ -63,6 +64,7 @@ describe('renderSummary', () => {
                 watched: ['me/public', 'me/secret', 'me/hidden'],
             }),
         })
+
         expect(text).toContain('<code>me/public</code>')
         expect(text).toContain('2 private repos')
         expect(text).toContain('A private repo: Not Found')

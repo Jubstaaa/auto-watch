@@ -52,6 +52,7 @@ const toRepo = (repo: {
 
 const split = (fullName: string) => {
     const [owner = '', repo = ''] = fullName.split('/')
+
     return { owner, repo }
 }
 
@@ -65,6 +66,7 @@ export const createApi = (token: string, workflowToken: string): GitHubApi => {
                 user.rest.orgs.listMembershipsForAuthenticatedUser,
                 { per_page: 100, state: 'active' }
             )
+
             return memberships
                 .filter(m => m.role === 'admin')
                 .map(m => m.organization.login)
@@ -78,6 +80,7 @@ export const createApi = (token: string, workflowToken: string): GitHubApi => {
         async identity(): Promise<Identity> {
             const response = await user.rest.users.getAuthenticated()
             const header = response.headers['x-oauth-scopes']
+
             return {
                 login: response.data.login,
                 scopes:
@@ -98,6 +101,7 @@ export const createApi = (token: string, workflowToken: string): GitHubApi => {
                 workflow_id: workflowFile,
             })
             const [last] = data.workflow_runs
+
             return last ? (last.run_started_at ?? last.created_at) : null
         },
         async orgRepos(org: string) {
@@ -105,6 +109,7 @@ export const createApi = (token: string, workflowToken: string): GitHubApi => {
                 org,
                 per_page: 100,
             })
+
             return repos.map(toRepo)
         },
         async ownedRepos() {
@@ -115,6 +120,7 @@ export const createApi = (token: string, workflowToken: string): GitHubApi => {
                     per_page: 100,
                 }
             )
+
             return repos.map(toRepo)
         },
         async subscription(fullName: string): Promise<Subscription> {
@@ -122,11 +128,17 @@ export const createApi = (token: string, workflowToken: string): GitHubApi => {
                 const { data } = await user.rest.activity.getRepoSubscription(
                     split(fullName)
                 )
-                if (data.ignored) return 'ignored'
+
+                if (data.ignored) {
+                    return 'ignored'
+                }
+
                 return data.subscribed ? 'watching' : 'none'
             } catch (error) {
-                if (error instanceof RequestError && error.status === 404)
+                if (error instanceof RequestError && error.status === 404) {
                     return 'none'
+                }
+
                 throw error
             }
         },

@@ -30,6 +30,7 @@ beforeEach(() => {
         'GITHUB_WORKFLOW_REF',
         'me/me/.github/workflows/auto-watch.yml@refs/heads/main'
     )
+
     for (const [name, value] of Object.entries({
         'backfill': 'true',
         'dry-run': 'false',
@@ -41,6 +42,7 @@ beforeEach(() => {
     })) {
         vi.stubEnv(`INPUT_${name.toUpperCase()}`, value)
     }
+
     vi.spyOn(process.stdout, 'write').mockReturnValue(true)
 })
 

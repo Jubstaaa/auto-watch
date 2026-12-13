@@ -20,16 +20,28 @@ const execute = async () => {
         new Date()
     )
 
-    for (const line of outcome.log) core.info(line)
-    for (const warning of outcome.warnings) core.warning(warning)
+    for (const line of outcome.log) {
+        core.info(line)
+    }
+
+    for (const warning of outcome.warnings) {
+        core.warning(warning)
+    }
 
     core.setOutput('watched', outcome.watched.length)
     core.setOutput('watched-repos', JSON.stringify(outcome.watched))
-    if (outcome.report) renderSummary(core.summary, outcome.report)
-    else if (outcome.failure) core.summary.addHeading(outcome.failure, 2)
+
+    if (outcome.report) {
+        renderSummary(core.summary, outcome.report)
+    } else if (outcome.failure) {
+        core.summary.addHeading(outcome.failure, 2)
+    }
+
     await core.summary.write()
 
-    if (outcome.failure) core.setFailed(outcome.failure)
+    if (outcome.failure) {
+        core.setFailed(outcome.failure)
+    }
 }
 
 export const run = async (): Promise<void> => {

@@ -22,6 +22,7 @@ interface OrgRepos {
 
 const orgReposOf = async (api: GitHubApi): Promise<OrgRepos> => {
     let orgs: string[]
+
     try {
         orgs = await api.adminOrgs()
     } catch (error) {
@@ -47,6 +48,7 @@ const orgReposOf = async (api: GitHubApi): Promise<OrgRepos> => {
             }
         })
     )
+
     return {
         repos: results.flatMap(result => result.repos),
         warnings: results.flatMap(result => result.warnings),
@@ -64,20 +66,32 @@ export const collectCandidates = async (
         : { repos: [], warnings: [] }
 
     const unique = new Map<string, Repo>()
+
     for (const repo of [...owned, ...fromOrgs]) {
         const key = repo.fullName.toLowerCase()
-        if (!unique.has(key)) unique.set(key, repo)
+
+        if (!unique.has(key)) {
+            unique.set(key, repo)
+        }
     }
 
     const isExcluded = picomatch(settings.exclude, { nocase: true })
     let excluded = 0
     const repos = [...unique.values()].filter(repo => {
-        if (repo.fork || repo.archived) return false
-        if (!settings.backfill && !isRecent(repo.createdAt, since)) return false
-        if (isExcluded(repo.fullName)) {
-            excluded += 1
+        if (repo.fork || repo.archived) {
             return false
         }
+
+        if (!settings.backfill && !isRecent(repo.createdAt, since)) {
+            return false
+        }
+
+        if (isExcluded(repo.fullName)) {
+            excluded += 1
+
+            return false
+        }
+
         return true
     })
 

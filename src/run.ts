@@ -31,14 +31,17 @@ const windowStart = async (
     now: Date
 ): Promise<Window> => {
     const fallback = new Date(now.getTime() - settings.sinceHours * HOUR)
+
     if (!env.repository || !env.workflowRef) {
         return { since: fallback, warning: null }
     }
+
     try {
         const last = await api.lastScheduledSuccess(
             env.repository,
             workflowFileOf(env.workflowRef)
         )
+
         return {
             since: last
                 ? new Date(new Date(last).getTime() - MARGIN)
@@ -62,10 +65,14 @@ export interface RunOutcome {
 }
 
 const failureOf = (result: WatchResult, rateLimited: boolean) => {
-    if (runFailed(result))
+    if (runFailed(result)) {
         return 'Every watch attempt failed. See the warnings above.'
-    if (rateLimited)
+    }
+
+    if (rateLimited) {
         return 'GitHub rate limited the run before every repo was attempted.'
+    }
+
     return null
 }
 
@@ -83,7 +90,10 @@ export const runAutoWatch = async (
             env.repository,
             workflowFileOf(env.workflowRef)
         )
-        if (warning) warnings.push(warning)
+
+        if (warning) {
+            warnings.push(warning)
+        }
     }
 
     const stopped = (failure: string): RunOutcome => ({
@@ -101,11 +111,16 @@ export const runAutoWatch = async (
     }
 
     const window = await windowStart(api, settings, env, now)
-    if (window.warning) warnings.push(window.warning)
+
+    if (window.warning) {
+        warnings.push(window.warning)
+    }
 
     let candidates: Candidates
+
     try {
         const listed = await collectCandidates(api, settings, window.since)
+
         candidates = { ...listed, warnings: [...listed.warnings, ...warnings] }
     } catch (error) {
         return stopped(`Could not list your repos: ${errorMessage(error)}`)
@@ -118,6 +133,7 @@ export const runAutoWatch = async (
               `Stopped because GitHub rate limited the run; ${String(result.notAttempted?.length)} repos were not attempted. The run fails so the next one starts from the last complete run and retries them.`,
           ]
         : []
+
     candidates = {
         ...candidates,
         warnings: [...candidates.warnings, ...rateLimitWarning],

@@ -17,6 +17,7 @@ const repo = (fullName: string): Repo => ({
 describe('watchAll', () => {
     it('watches unwatched repos and leaves watched and ignored ones alone', async () => {
         const api = new FakeApi()
+
         api.subscriptions = { 'me/on': 'watching', 'me/quiet': 'ignored' }
 
         const result = await watchAll(
@@ -37,18 +38,21 @@ describe('watchAll', () => {
     it('changes nothing in a dry run but still reports what it would do', async () => {
         const api = new FakeApi()
         const result = await watchAll(api, [repo('me/new')], true)
+
         expect(api.watched).toEqual([])
         expect(result.watched).toEqual(['me/new'])
     })
 
     it('records a failure and carries on', async () => {
         const api = new FakeApi()
+
         api.failWatch.add('me/bad')
         const result = await watchAll(
             api,
             [repo('me/bad'), repo('me/good')],
             false
         )
+
         expect(result.watched).toEqual(['me/good'])
         expect(result.failed).toEqual([
             { fullName: 'me/bad', reason: 'cannot watch me/bad' },
@@ -57,9 +61,11 @@ describe('watchAll', () => {
 
     it('reports something readable when the failure is not an Error', async () => {
         const api = new FakeApi()
+
         // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the case under test
         api.watch = () => Promise.reject('rate limited')
         const result = await watchAll(api, [repo('me/a')], false)
+
         expect(result.failed).toEqual([
             { fullName: 'me/a', reason: 'rate limited' },
         ])
@@ -70,6 +76,7 @@ describe('watchAll rate limit', () => {
     it('stops calling the API once GitHub rate limits the run', async () => {
         const api = new FakeApi()
         const calls: string[] = []
+
         api.subscription = async (fullName: string) => {
             calls.push(fullName)
             throw new RequestError('API rate limit exceeded', 403, {

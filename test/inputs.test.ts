@@ -69,9 +69,11 @@ describe('parseInputs', () => {
 
     it('masks both tokens in the log', () => {
         const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
         withInputs({ 'github-token': 'job-value', 'token': 'pat-value' })
         parseInputs()
         const log = write.mock.calls.map(([text]) => String(text)).join('')
+
         expect(log).toContain('::add-mask::pat-value')
         expect(log).toContain('::add-mask::job-value')
     })
