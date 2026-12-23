@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
     gate:
-        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@3324ca42fb1b84713fb9912cfab7cd0a1e5db013 # v8.10.0
+        uses: Jubstaaa/deploy-actions/.github/workflows/quality-gate.yml@96e3adcc233c1e3e32a3dbefd11603b5eeecb255 # v8.10.1
         with:
             node-version-file: .node-version
             build: false
@@ -53,7 +53,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
-            - uses: Jubstaaa/deploy-actions/release-please@3324ca42fb1b84713fb9912cfab7cd0a1e5db013 # v8.10.0
+            - uses: Jubstaaa/deploy-actions/release-please@96e3adcc233c1e3e32a3dbefd11603b5eeecb255 # v8.10.1
               with:
                   client-id: ${{ vars.APP_CLIENT_ID }}
                   private-key: ${{ secrets.APP_PRIVATE_KEY }}
